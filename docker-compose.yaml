@@ -1,13 +1,29 @@
 # ═══════════════════════════════════════════════════════════════════════════
-# Named volumes — data persists even if containers are deleted
+# Health-Core CDSS — Multi-Service Orchestration
 # ═══════════════════════════════════════════════════════════════════════════
+#
+# Services:
+#   1. chromadb  — Vector database for the Clinical Safety Vault (RAG)
+#   2. agent     — FastAPI application running the LangGraph CDSS agent
+#
+# Usage:
+#   docker compose up -d          # Start both services
+#   docker compose down           # Stop both services
+#   docker compose logs -f agent  # Tail agent logs
+#
+# Secrets:
+#   All secrets are injected at runtime via environment variables.
+#   The .env file is read by Docker Compose at startup (env_file directive)
+#   but is NEVER baked into the image (.dockerignore excludes it).
+#   For production, override with: GOOGLE_API_KEY=xxx docker compose up -d
+# ═══════════════════════════════════════════════════════════════════════════
+
+# ── Named volumes — data persists even if containers are deleted ─────────
 volumes:
   chroma_data:       # Chroma vector store embeddings
   sqlite_data:       # LangGraph SQLite checkpoint database
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Shared network so services can reach each other by name
-# ═══════════════════════════════════════════════════════════════════════════
+# ── Shared network so services can reach each other by name ──────────────
 networks:
   healthcore_net:
     driver: bridge
@@ -33,7 +49,7 @@ services:
     networks:
       - healthcore_net
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      test: ["CMD-SHELL", "bash -c 'echo > /dev/tcp/localhost/8000'"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -47,15 +63,19 @@ services:
     restart: unless-stopped
     ports:
       - "8000:8000"          # FastAPI → host port 8000
+    # ── Runtime secret injection ─────────────────────────────────────────
+    # Secrets are read from .env at runtime (NOT at build time).
+    # The .env file is excluded from the Docker image by .dockerignore.
+    # For CI/CD, set these as environment variables directly instead.
+    env_file:
+      - .env
     environment:
-      # Pass secrets via environment variables — never hardcode in the image.
-      # At runtime Docker reads these from your shell or a .env file that
-      # is listed in .dockerignore and therefore NOT baked into the image.
-      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      # Override / supplement values from .env
+      # LangChain tracing (optional, disabled by default)
       - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
       - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
       - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-health-core}
-      # Tell the agent to reach Chroma by container name on the shared network
+      # Service discovery: agent reaches Chroma by container name
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
       # SQLite checkpoint file path inside the container
