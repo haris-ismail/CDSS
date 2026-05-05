@@ -1,0 +1,42 @@
+# ── Environment / secrets ─────────────────────────────────────────────────
+.env
+*.env
+.env.*
+
+# ── Python cache ─────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Virtual environments ─────────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Local databases ──────────────────────────────────────────────────────
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+checkpoint_db.sqlite
+
+# ── Chroma local data ────────────────────────────────────────────────────
+chroma_db/
+.chroma/
+
+# ── Evaluation output (generated, not committed) ─────────────────────────
+eval_results.json
+eval_results_raw.json
+evaluation_report.md
+
+# ── IDE / OS noise ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ── Build logs ────────────────────────────────────────────────────────────
+docker_build.log

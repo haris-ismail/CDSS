@@ -1,0 +1,96 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Health-Core CDSS — Automated Quality Gate Pipeline
+# ═══════════════════════════════════════════════════════════════════════════
+#
+# This workflow runs on every push to the main branch.
+# It checks out the code, installs dependencies, runs the evaluation
+# suite (run_eval.py), and surfaces a clear PASS or FAIL result.
+#
+# If any quality metric falls below its threshold (defined in
+# eval_thresholds.json), the build fails and the degraded agent
+# cannot reach any downstream environment.
+#
+# Secrets:
+#   GOOGLE_API_KEY — stored in GitHub Actions Secrets, never in code.
+# ═══════════════════════════════════════════════════════════════════════════
+
+name: Quality Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  quality-gate:
+    name: Run Evaluation Suite
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      # ── Step 1: Check out the repository ────────────────────────────────
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # ── Step 2: Set up Python ───────────────────────────────────────────
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # ── Step 3: Cache pip dependencies ──────────────────────────────────
+      - name: Cache pip packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-pip-${{ hashFiles('requirements.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-pip-
+
+      # ── Step 4: Install dependencies ────────────────────────────────────
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # ── Step 5: Run the evaluation quality gate ─────────────────────────
+      # GOOGLE_API_KEY is injected from GitHub Secrets at runtime.
+      # The script reads it via os.environ["GOOGLE_API_KEY"].
+      # Exit code 0 = all metrics passed; exit code 1 = threshold breach.
+      - name: Run quality gate evaluation
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+        run: python run_eval.py
+
+      # ── Step 6: Upload results artifact ─────────────────────────────────
+      # Always upload results (even on failure) for debugging.
+      - name: Upload evaluation results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: eval_results.json
+
+      # ── Step 7: Surface pass/fail in job summary ────────────────────────
+      - name: Generate job summary
+        if: always()
+        run: |
+          echo "## Quality Gate Results" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          if [ -f eval_results.json ]; then
+            STATUS=$(python -c "import json; d=json.load(open('eval_results.json')); print(d['gate_status'])")
+            echo "**Overall Status: ${STATUS}**" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "| Metric | Score | Threshold | Status |" >> $GITHUB_STEP_SUMMARY
+            echo "|--------|-------|-----------|--------|" >> $GITHUB_STEP_SUMMARY
+            python -c "
+          import json
+          d = json.load(open('eval_results.json'))
+          for name, m in d['metrics'].items():
+              status = 'PASS' if m['passed'] else 'FAIL'
+              print(f\"| {name} | {m['score']:.4f} | {m['threshold']} | {status} |\")
+            " >> $GITHUB_STEP_SUMMARY
+          else
+            echo "**No results file found — evaluation may have crashed.**" >> $GITHUB_STEP_SUMMARY
+          fi

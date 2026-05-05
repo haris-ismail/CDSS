@@ -1,0 +1,22 @@
+{
+  "_comment": "Quality gate thresholds for Health-Core CDSS automated evaluation.",
+  "_justification": {
+    "faithfulness": "Set at 0.5 (50%). Clinical responses must be grounded in the retrieved vault context. Below 50% means the agent is fabricating more content than it is grounding, which is unacceptable for a medical system. Setting 10% higher (0.6) would be ideal for production but risks false-negative CI failures during development due to LLM variability. Setting 10% lower (0.4) would allow too many hallucinated medical facts through.",
+    "answer_relevancy": "Set at 0.5 (50%). Responses must address the patient's actual query. Below 50% means the agent is generating off-topic or tangential responses more than half the time. Setting 10% higher (0.6) risks flaky CI due to edge cases in query interpretation. Setting 10% lower (0.4) would permit responses that largely ignore the patient's symptoms.",
+    "tool_accuracy": "Set at 0.7 (70%). The correct tool must be called for each scenario — vault search for clinical queries, emergency scanner for red-flag symptoms. Below 70% means the agent's routing logic is fundamentally broken. Setting 10% higher (0.8) is appropriate for production maturity. Setting 10% lower (0.6) allows too many mis-routed queries."
+  },
+  "metrics": {
+    "faithfulness": {
+      "threshold": 0.5,
+      "description": "Minimum average faithfulness score (0.0-1.0). Measures whether agent responses are grounded in retrieved context."
+    },
+    "answer_relevancy": {
+      "threshold": 0.5,
+      "description": "Minimum average answer relevancy score (0.0-1.0). Measures whether responses address the patient's query."
+    },
+    "tool_accuracy": {
+      "threshold": 0.7,
+      "description": "Minimum average tool call accuracy (0.0-1.0). Measures whether the correct tool is invoked for each query type."
+    }
+  }
+}

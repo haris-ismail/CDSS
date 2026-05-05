@@ -22,6 +22,8 @@ __pycache__/
 
 # ── Local databases (mounted as volumes instead) ─────────────────────────
 *.sqlite
+*.sqlite-shm
+*.sqlite-wal
 *.db
 checkpoint_db.sqlite
 
@@ -31,14 +33,32 @@ chroma_db/
 
 # ── Test / evaluation artefacts (not needed in production image) ─────────
 eval_results_raw.json
+eval_results.json
 evaluation_report.md
 api_test_results.txt
 test_api.py
 evaluate.py
+run_eval.py
 test_dataset.json
+eval_thresholds.json
 security_report.md
 bottleneck_analysis.txt
 observability_link.txt
+persistence_test.py
+test_sanitization.py
+
+# ── CI/CD pipeline files ─────────────────────────────────────────────────
+.github/
+
+# ── Documentation / reports (not needed at runtime) ──────────────────────
+REPORT.md
+PRD.md
+LABS_5_AND_6_CHANGE_REPORT.md
+agent_personas.md
+retrieval_test.md
+grounding_justification.txt
+collaboration_trace.log
+Architecture_Diagram.png
 
 # ── IDE / OS noise ────────────────────────────────────────────────────────
 .vscode/
@@ -50,3 +70,4 @@ Thumbs.db
 Dockerfile
 docker-compose.yaml
 docker_build.log
+generate_docker_log.py
