@@ -1,0 +1,6 @@
+ Why does the agent need this data?
+ 
+ Standard LLMs are trained on general internet data and can hallucinate dosages or outdated psychiatric criteria. By grounding the "Health-Core" agent in the Clinical Safety Vault, we ensure that every medication suggestion or triage score is directly traced to official ICD-11 or DSM-5 protocols stored in our Vector DB. This turns a "chatbot" into a reliable Clinical Decision Support System.
+
+Human-in-the-Loop (HITL) Necessity:
+In a clinical setting, AI serves as an assistant, not a replacement for a licensed professional. By implementing an interrupt_before safety breakpoint on the validator node, we ensure that high-stakes outputs (Care Plans, referrals, or medication-related guidance) are always reviewed and approved by a human doctor before reaching the patient. This mitigates liability, reduces the risk of acting on hallucinated or out-of-context recommendations, and keeps final clinical responsibility firmly with the human supervisor.

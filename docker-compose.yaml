@@ -1,0 +1,72 @@
+# ═══════════════════════════════════════════════════════════════════════════
+# Named volumes — data persists even if containers are deleted
+# ═══════════════════════════════════════════════════════════════════════════
+volumes:
+  chroma_data:       # Chroma vector store embeddings
+  sqlite_data:       # LangGraph SQLite checkpoint database
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Shared network so services can reach each other by name
+# ═══════════════════════════════════════════════════════════════════════════
+networks:
+  healthcore_net:
+    driver: bridge
+
+# ═══════════════════════════════════════════════════════════════════════════
+# Services
+# ═══════════════════════════════════════════════════════════════════════════
+services:
+
+  # ── Vector Database (Chroma) ─────────────────────────────────────────────
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: healthcore_chromadb
+    restart: unless-stopped
+    ports:
+      - "8001:8000"          # Chroma's internal port 8000 → host port 8001
+    environment:
+      - IS_PERSISTENT=TRUE   # tells Chroma to write to disk, not memory-only
+      - PERSIST_DIRECTORY=/chroma/chroma
+      - ANONYMIZED_TELEMETRY=FALSE
+    volumes:
+      - chroma_data:/chroma/chroma   # persist embeddings across restarts
+    networks:
+      - healthcore_net
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── FastAPI Agent Service ────────────────────────────────────────────────
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: healthcore_agent
+    restart: unless-stopped
+    ports:
+      - "8000:8000"          # FastAPI → host port 8000
+    environment:
+      # Pass secrets via environment variables — never hardcode in the image.
+      # At runtime Docker reads these from your shell or a .env file that
+      # is listed in .dockerignore and therefore NOT baked into the image.
+      - GOOGLE_API_KEY=${GOOGLE_API_KEY}
+      - LANGCHAIN_TRACING_V2=${LANGCHAIN_TRACING_V2:-false}
+      - LANGCHAIN_API_KEY=${LANGCHAIN_API_KEY:-}
+      - LANGCHAIN_PROJECT=${LANGCHAIN_PROJECT:-health-core}
+      # Tell the agent to reach Chroma by container name on the shared network
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      # SQLite checkpoint file path inside the container
+      - CHECKPOINT_DB=/app/data/checkpoint_db.sqlite
+    volumes:
+      # Persist the SQLite checkpoint database so sessions survive restarts
+      - sqlite_data:/app/data
+      # Mount Initial_Data read-only so the ingest script can read source files
+      - ./Initial_Data:/app/Initial_Data:ro
+    networks:
+      - healthcore_net
+    depends_on:
+      chromadb:
+        condition: service_healthy   # wait for Chroma to be ready before starting

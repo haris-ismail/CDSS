@@ -1,0 +1,44 @@
+=================================================================
+Health-Core CDSS — Docker Build Log
+Generated : 2026-05-04 08:45:15
+=================================================================
+
+=================================================================
+COMMAND : docker compose build
+SECTION : Build the agent image from Dockerfile
+STARTED : 2026-05-04 08:45:15
+=================================================================
+time="2026-05-04T08:45:15+05:00" level=warning msg="C:\\Users\\Lenovo\\Desktop\\AI475\\docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+error during connect: in the default daemon configuration on Windows, the docker client must be run with elevated privileges to connect: Head "http://%2F%2F.%2Fpipe%2Fdocker_engine/_ping": open //./pipe/docker_engine: The system cannot find the file specified.
+
+
+Exit code: 1
+
+=================================================================
+COMMAND : docker compose up -d
+SECTION : Start agent + chromadb containers in detached mode
+STARTED : 2026-05-04 08:45:16
+=================================================================
+time="2026-05-04T08:45:16+05:00" level=warning msg="C:\\Users\\Lenovo\\Desktop\\AI475\\docker-compose.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+unable to get image 'chromadb/chroma:latest': error during connect: in the default daemon configuration on Windows, the docker client must be run with elevated privileges to connect: Get "http://%2F%2F.%2Fpipe%2Fdocker_engine/v1.51/images/chromadb/chroma:latest/json": open //./pipe/docker_engine: The system cannot find the file specified.
+
+Exit code: 1
+
+=================================================================
+COMMAND : docker ps
+SECTION : List running containers (both should appear)
+STARTED : 2026-05-04 08:45:16
+=================================================================
+error during connect: in the default daemon configuration on Windows, the docker client must be run with elevated privileges to connect: Get "http://%2F%2F.%2Fpipe%2Fdocker_engine/v1.51/containers/json": open //./pipe/docker_engine: The system cannot find the file specified.
+
+Exit code: 1
+
+=================================================================
+SUMMARY
+=================================================================
+  docker compose build  : FAILED (exit 1)
+  docker compose up -d  : FAILED (exit 1)
+  docker ps             : FAILED (exit 1)
+
+One or more commands failed. Check the output above for details.
+=================================================================

@@ -1,0 +1,52 @@
+# ── Virtual environments ──────────────────────────────────────────────────
+venv/
+.venv/
+env/
+ENV/
+
+# ── Environment / secrets — NEVER bake API keys into the image ───────────
+.env
+*.env
+.env.*
+
+# ── Git history (not needed at runtime, bloats the image) ────────────────
+.git/
+.gitignore
+
+# ── Python cache ─────────────────────────────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# ── Local databases (mounted as volumes instead) ─────────────────────────
+*.sqlite
+*.db
+checkpoint_db.sqlite
+
+# ── Chroma local data (mounted as a volume in compose) ───────────────────
+chroma_db/
+.chroma/
+
+# ── Test / evaluation artefacts (not needed in production image) ─────────
+eval_results_raw.json
+evaluation_report.md
+api_test_results.txt
+test_api.py
+evaluate.py
+test_dataset.json
+security_report.md
+bottleneck_analysis.txt
+observability_link.txt
+
+# ── IDE / OS noise ────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.DS_Store
+Thumbs.db
+
+# ── Docker files themselves (no need to copy into the image) ─────────────
+Dockerfile
+docker-compose.yaml
+docker_build.log
